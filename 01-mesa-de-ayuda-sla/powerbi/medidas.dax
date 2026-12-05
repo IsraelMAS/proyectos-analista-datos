@@ -1,0 +1,47 @@
+// =====================================================================
+// Power BI – Mesa de ayuda: medidas DAX
+// Modelo: tickets (hechos) -> sla (prioridad), analistas (analista_id), Calendario (fecha)
+// =====================================================================
+
+// Tabla calendario (Modelado > Nueva tabla)
+Calendario =
+ADDCOLUMNS (
+    CALENDAR ( DATE ( 2026, 6, 1 ), DATE ( 2026, 11, 30 ) ),
+    "Mes", FORMAT ( [Date], "yyyy-mm" ),
+    "Nombre mes", FORMAT ( [Date], "mmm yyyy" ),
+    "Dia semana", FORMAT ( [Date], "dddd" ),
+    "Num dia semana", WEEKDAY ( [Date], 2 )
+)
+
+// Columna calculada en tickets
+Horas objetivo = RELATED ( sla[horas_objetivo] )
+Cumple SLA = IF ( tickets[estado] = "Cerrado", IF ( tickets[horas_resolucion] <= tickets[Horas objetivo], "Si", "No" ), "Abierto" )
+
+// --- Medidas -----------------------------------------------------------
+Tickets = COUNTROWS ( tickets )
+Tickets cerrados = CALCULATE ( [Tickets], tickets[estado] = "Cerrado" )
+Backlog abierto = [Tickets] - [Tickets cerrados]
+Dentro de SLA = CALCULATE ( [Tickets], tickets[Cumple SLA] = "Si" )
+% Cumplimiento SLA = DIVIDE ( [Dentro de SLA], [Tickets cerrados] )
+MTTR (h) = CALCULATE ( AVERAGE ( tickets[horas_resolucion] ), tickets[estado] = "Cerrado" )
+% Reabiertos = DIVIDE ( CALCULATE ( SUM ( tickets[reabierto] ), tickets[estado] = "Cerrado" ), [Tickets cerrados] )
+Satisfaccion = CALCULATE ( AVERAGE ( tickets[satisfaccion] ), tickets[estado] = "Cerrado" )
+
+Backlog vencido =
+CALCULATE (
+    [Tickets],
+    tickets[estado] <> "Cerrado",
+    FILTER ( tickets, tickets[horas_abierto] > tickets[Horas objetivo] )
+)
+
+Tickets mes anterior = CALCULATE ( [Tickets], DATEADD ( Calendario[Date], -1, MONTH ) )
+Variacion vs mes anterior = DIVIDE ( [Tickets] - [Tickets mes anterior], [Tickets mes anterior] )
+
+Media movil 7d =
+AVERAGEX (
+    DATESINPERIOD ( Calendario[Date], MAX ( Calendario[Date] ), -7, DAY ),
+    [Tickets]
+)
+
+Semaforo SLA =
+SWITCH ( TRUE (), [% Cumplimiento SLA] >= 0.85, "#2E7D32", [% Cumplimiento SLA] >= 0.70, "#F9A825", "#C62828" )

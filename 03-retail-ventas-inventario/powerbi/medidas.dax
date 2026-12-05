@@ -1,0 +1,40 @@
+// =====================================================================
+// Power BI – Minimarkets (modelo estrella)
+// dim_fecha[fecha_key] 1-* fact_ventas, fact_inventario
+// dim_producto[producto_key] 1-* fact_ventas, fact_inventario
+// dim_tienda[tienda_id] 1-* fact_ventas, fact_inventario
+// Marca dim_fecha como "tabla de fechas" usando una columna Date: Fecha = DATEVALUE(dim_fecha[fecha])
+// =====================================================================
+
+Ventas = SUM ( fact_ventas[importe] )
+Margen = SUM ( fact_ventas[margen] )
+% Margen = DIVIDE ( [Margen], [Ventas] )
+Tickets = DISTINCTCOUNT ( fact_ventas[ticket] )
+Ticket promedio = DIVIDE ( [Ventas], [Tickets] )
+Unidades = CALCULATE ( SUM ( fact_ventas[cantidad] ), fact_ventas[tipo] = "Venta" )
+Devoluciones S/ = CALCULATE ( -[Ventas], fact_ventas[tipo] = "Devolucion" )
+
+// Inteligencia de tiempo
+Ventas mes anterior = CALCULATE ( [Ventas], DATEADD ( dim_fecha[Fecha], -1, MONTH ) )
+Crecimiento % = DIVIDE ( [Ventas] - [Ventas mes anterior], [Ventas mes anterior] )
+Ventas acumuladas = TOTALYTD ( [Ventas], dim_fecha[Fecha] )
+Venta promedio diaria = AVERAGEX ( VALUES ( dim_fecha[Fecha] ), [Ventas] )
+
+// Inventario (semi-aditivo: se toma la ultima foto del periodo, no se suma en el tiempo)
+Stock actual =
+CALCULATE ( SUM ( fact_inventario[stock] ), LASTDATE ( dim_fecha[Fecha] ) )
+Semanas en quiebre = CALCULATE ( COUNTROWS ( fact_inventario ), fact_inventario[stock] = 0 )
+% Quiebre = DIVIDE ( [Semanas en quiebre], COUNTROWS ( fact_inventario ) )
+Cobertura semanas = DIVIDE ( [Stock actual], DIVIDE ( [Unidades], DISTINCTCOUNT ( dim_fecha[semana] ) ) )
+
+// Clasificacion ABC dinamica (respeta los filtros de tienda y fecha)
+% Acumulado ABC =
+VAR _venta = [Ventas]
+VAR _total = CALCULATE ( [Ventas], ALL ( dim_producto ) )
+VAR _acum =
+    SUMX ( FILTER ( ALL ( dim_producto ), [Ventas] >= _venta ), [Ventas] )
+RETURN DIVIDE ( _acum, _total )
+
+Clase ABC = SWITCH ( TRUE (), [% Acumulado ABC] <= 0.80, "A", [% Acumulado ABC] <= 0.95, "B", "C" )
+
+Ranking producto = RANKX ( ALL ( dim_producto[producto] ), [Ventas] )

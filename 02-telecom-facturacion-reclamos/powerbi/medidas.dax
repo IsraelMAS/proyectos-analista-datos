@@ -1,0 +1,46 @@
+// =====================================================================
+// Power BI – Facturación y reclamos (modelo estrella)
+// Hechos: facturas, consumos, reclamos, portabilidades
+// Dimensiones: clientes (1) -> hechos (*), planes (1) -> clientes (*), Periodo (1) -> facturas/consumos (*)
+// =====================================================================
+
+// Dimensión periodo (Modelado > Nueva tabla)
+Periodo = DISTINCT ( SELECTCOLUMNS ( facturas, "periodo", facturas[periodo] ) )
+
+// Columnas calculadas en facturas
+Llave = facturas[cliente_id] & "|" & facturas[periodo]
+Es duplicada =
+VAR _llave = facturas[Llave]
+VAR _id = facturas[factura_id]
+RETURN IF ( COUNTROWS ( FILTER ( facturas, facturas[Llave] = _llave && facturas[factura_id] < _id ) ) > 0, 1, 0 )
+GB usados = LOOKUPVALUE ( consumos[gb_usados], consumos[cliente_id], facturas[cliente_id], consumos[periodo], facturas[periodo] )
+GB incluidos = RELATED ( planes[gb_incluidos] )          // vía clientes -> planes
+Adicional sin exceso = IF ( facturas[monto_adicional] > 0 && facturas[GB usados] <= facturas[GB incluidos], 1, 0 )
+
+// --- Medidas -----------------------------------------------------------
+Facturado = SUM ( facturas[monto_total] )
+Facturas = COUNTROWS ( facturas )
+Monto duplicado = CALCULATE ( [Facturado], facturas[Es duplicada] = 1 )
+Monto adicional indebido = CALCULATE ( SUM ( facturas[monto_adicional] ), facturas[Adicional sin exceso] = 1 )
+Total a devolver = [Monto duplicado] + [Monto adicional indebido]
+% Facturas con error = DIVIDE ( CALCULATE ( [Facturas], facturas[Es duplicada] = 1 || facturas[Adicional sin exceso] = 1 ), [Facturas] )
+
+Reclamos = COUNTROWS ( reclamos )
+% Reclamos fundados = DIVIDE ( SUM ( reclamos[fundado] ), [Reclamos] )
+Dias promedio resolucion = AVERAGE ( reclamos[dias_resolucion] )
+Reclamos x 1000 clientes = DIVIDE ( [Reclamos], DISTINCTCOUNT ( clientes[cliente_id] ) ) * 1000
+
+Clientes = DISTINCTCOUNT ( clientes[cliente_id] )
+Portados = COUNTROWS ( portabilidades )
+% Churn = DIVIDE ( [Portados], [Clientes] )
+
+Churn con reclamo de cobro =
+VAR _clientes = CALCULATETABLE ( VALUES ( reclamos[cliente_id] ), reclamos[tipo] = "Cobro indebido" )
+RETURN DIVIDE (
+    CALCULATE ( [Portados], TREATAS ( _clientes, portabilidades[cliente_id] ) ),
+    COUNTROWS ( _clientes )
+)
+
+Ingreso anual perdido =
+// portabilidades -> clientes -> planes (relaciones muchos a uno encadenadas)
+SUMX ( portabilidades, RELATED ( planes[precio_mensual] ) ) * 12
