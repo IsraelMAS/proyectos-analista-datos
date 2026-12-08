@@ -31,3 +31,7 @@ python cargar_bd.py   # o etl.py en el proyecto 03
 Las consultas SQL usan SQL estándar y corren en **SQLite** (con *DB Browser for SQLite*) y en **SQL Server**.
 Los Excel se abren directo y se recalculan al cambiar los parámetros en azul.
 En `powerbi/` de cada proyecto están las medidas DAX y los pasos para armar el dashboard.
+
+## Práctica
+
+[`practica/`](practica): banco de ejercicios de Excel, SQL/PL/SQL en Oracle y Power BI (intermedio a avanzado) con resultados esperados y solucionario, sobre el caso telecom.

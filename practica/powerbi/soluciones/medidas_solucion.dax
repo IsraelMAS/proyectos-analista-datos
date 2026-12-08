@@ -1,0 +1,102 @@
+// =====================================================================
+// SOLUCION Power BI – modelo telecom (intenta primero: ../ejercicios_powerbi.md)
+// =====================================================================
+
+// ---------- 1.1 / 1.2 Power Query (M) – tabla facturas --------------
+// let
+//     Origen      = Csv.Document(File.Contents(".../facturas.csv"), [Delimiter=",", Encoding=65001]),
+//     Encabezados = Table.PromoteHeaders(Origen, [PromoteAllScalars=true]),
+//     Tipos       = Table.TransformColumnTypes(Encabezados, {{"cliente_id", Int64.Type}, {"monto_plan", type number},
+//                     {"monto_adicional", type number}, {"monto_total", type number}}),
+//     Orden       = Table.Sort(Tipos, {{"factura_id", Order.Ascending}}),
+//     Grupos      = Table.Group(Orden, {"cliente_id", "periodo"},
+//                     {{"t", each Table.AddIndexColumn(_, "Ocurrencia", 1, 1), type table}}),
+//     Expandida   = Table.ExpandTableColumn(Grupos, "t", {"factura_id", "monto_plan", "monto_adicional", "monto_total", "Ocurrencia"}),
+//     Duplicada   = Table.AddColumn(Expandida, "Es duplicada", each if [Ocurrencia] > 1 then 1 else 0, Int64.Type),
+//     FechaPer    = Table.AddColumn(Duplicada, "Fecha periodo", each Date.FromText([periodo] & "-01"), type date)
+// in
+//     FechaPer
+
+// ---------- 1.3 Calendario (Modelado > Nueva tabla) -----------------
+Calendario =
+ADDCOLUMNS (
+    CALENDAR ( DATE ( 2026, 6, 1 ), DATE ( 2026, 11, 30 ) ),
+    "Año", YEAR ( [Date] ),
+    "N° mes", MONTH ( [Date] ),
+    "Mes", FORMAT ( [Date], "mmmm" ),
+    "Año-Mes", FORMAT ( [Date], "yyyy-mm" )
+)
+
+// ---------- Columnas calculadas en facturas -------------------------
+GB usados =
+LOOKUPVALUE ( consumos[gb_usados], consumos[cliente_id], facturas[cliente_id], consumos[periodo], facturas[periodo] )
+
+GB incluidos = RELATED ( planes[gb_incluidos] )      // facturas -> clientes -> planes (cadena de relaciones)
+
+Adicional indebido =
+IF (
+    facturas[Es duplicada] = 0
+        && facturas[monto_adicional] > 0
+        && facturas[GB usados] <= facturas[GB incluidos],
+    facturas[monto_adicional],
+    0
+)
+
+// ---------- 1.5 Medidas básicas -------------------------------------
+Facturado        = SUM ( facturas[monto_total] )                       // 1 085 450.40
+Facturas         = COUNTROWS ( facturas )                              // 14 446
+Clientes         = DISTINCTCOUNT ( clientes[cliente_id] )              // 2 400
+Ticket promedio  = DIVIDE ( [Facturado], [Facturas] )                  // 75.14
+Reclamos         = COUNTROWS ( reclamos )                              // 335
+
+// ---------- Nivel 2 -------------------------------------------------
+Facturado Empresas   = CALCULATE ( [Facturado], clientes[segmento] = "Empresas" )     // 160 254.30
+Reclamos fundados    = CALCULATE ( [Reclamos], reclamos[fundado] = 1 )               // 103
+Monto duplicado      = CALCULATE ( [Facturado], facturas[Es duplicada] = 1 )         // 2 885.40
+
+Facturado mes anterior =
+CALCULATE ( [Facturado], DATEADD ( Calendario[Date], -1, MONTH ) )                   // nov-2026: 183 368.40
+
+% var vs mes anterior =
+VAR _actual   = [Facturado]
+VAR _anterior = [Facturado mes anterior]
+RETURN DIVIDE ( _actual - _anterior, _anterior )                                     // nov-2026: -1.64 %
+
+Facturado acumulado = TOTALYTD ( [Facturado], Calendario[Date] )                     // nov-2026: 1 085 450.40
+
+Portados = COUNTROWS ( portabilidades )
+% Churn  = DIVIDE ( [Portados], [Clientes] )                                          // 3.88 %
+
+% Churn con reclamo fundado =
+VAR _con_fundado =
+    CALCULATETABLE ( VALUES ( reclamos[cliente_id] ), reclamos[fundado] = 1 )
+VAR _clientes = COUNTROWS ( _con_fundado )
+VAR _portados =
+    CALCULATE ( [Portados], TREATAS ( _con_fundado, portabilidades[cliente_id] ) )
+RETURN DIVIDE ( _portados, _clientes )                                               // 22.35 %
+
+% del total = DIVIDE ( [Facturado], CALCULATE ( [Facturado], REMOVEFILTERS ( clientes[region] ) ) )   // Lima 47.04 %
+
+Ranking plan = RANKX ( ALL ( planes[plan] ), [Facturado], , DESC, DENSE )            // Max 55.90 = 1
+
+Dias promedio resolucion = AVERAGE ( reclamos[dias_resolucion] )                     // 9.29
+Semaforo SLA =
+SWITCH (
+    TRUE (),
+    ISBLANK ( [Dias promedio resolucion] ), BLANK (),
+    [Dias promedio resolucion] <= 5,  "Verde",
+    [Dias promedio resolucion] <= 15, "Ámbar",
+    "Rojo"
+)
+
+Total a devolver =
+VAR _dup  = [Monto duplicado]
+VAR _adic = SUM ( facturas[Adicional indebido] )
+RETURN _dup + _adic                                                                  // 5 516.40
+
+// ---------- 2.13 Parámetro de campo ---------------------------------
+// Modelado > Nuevo parámetro > Campos: [Facturado], [Reclamos], [% Churn]
+
+// ---------- 3.1 RLS (Modelado > Administrar roles) -------------------
+// Rol "Lima", tabla clientes:   [region] = "Lima"
+// Con "Ver como: Lima" -> Facturado = 510 595.80
