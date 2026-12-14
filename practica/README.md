@@ -8,7 +8,7 @@ un operador móvil postpago (datos simulados, jun–nov 2026) del proyecto
 | --- | --- | --- |
 | [`oracle/`](oracle) | `01_crear_tablas.sql` (DDL Oracle) y `02_carga_datos.sql` (31 600 filas con `INSERT ALL`) | — |
 | [`sql/`](sql) | [`ejercicios_sql.md`](sql/ejercicios_sql.md), `mis_respuestas/`, `soluciones/` | 8 intermedios · 10 avanzados · 9 PL/SQL |
-| [`excel/`](excel) | `practica_excel.xlsx` (se corrige solo: Correcto / Revisa) y `soluciones/solucionario_excel.xlsx` | 14 con autocorrección · 8 avanzados |
+| [`excel/`](excel) | `practica_excel.xlsx` (caso telecom) y `Excel_Entrevistas_Peru.xlsx` (6 casos tipo prueba técnica + preguntas de entrevista); ambos se corrigen solos. Solucionarios en `excel/soluciones/` | 14 + 49 con autocorrección · 8 avanzados · 18 preguntas |
 | [`powerbi/`](powerbi) | [`ejercicios_powerbi.md`](powerbi/ejercicios_powerbi.md) y `soluciones/medidas_solucion.dax` | modelo · 13 medidas DAX · RLS |
 | `resultados_esperados.json` | Todos los valores esperados, calculados con pandas sobre los CSV | — |
 
