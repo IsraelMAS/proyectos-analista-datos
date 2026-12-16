@@ -1,0 +1,29 @@
+producto_id,nombre,categoria,precio_unit,costo_unit
+1,Inca Kola 1.5 L,Bebidas,7.5,4.6
+2,Coca-Cola 1.5 L,Bebidas,7.2,4.4
+3,Agua San Luis 625 ml,Bebidas,1.8,0.95
+4,Cerveza Pilsen 630 ml,Bebidas,6.9,4.1
+5,Chicha morada 1 L,Bebidas,5.5,3.0
+6,Arroz Costeño 5 kg,Abarrotes,24.9,17.8
+7,Azúcar rubia 1 kg,Abarrotes,4.2,3.05
+8,Aceite Primor 1 L,Abarrotes,11.9,8.3
+9,Fideos Don Vittorio 500 g,Abarrotes,3.8,2.45
+10,Atún Florida 170 g,Abarrotes,6.5,4.3
+11,Lentejas 500 g,Abarrotes,5.2,3.4
+12,Leche Gloria azul 400 g,Lácteos,4.3,3.05
+13,Yogurt Laive 1 L,Lácteos,7.9,5.1
+14,Queso fresco 500 g,Lácteos,14.5,9.8
+15,Mantequilla Gloria 200 g,Lácteos,9.2,6.3
+16,Pan francés (bolsa x10),Panadería,3.0,1.6
+17,Paneton D'Onofrio 900 g,Panadería,32.9,22.5
+18,Galletas Soda Field x6,Snacks,3.5,2.2
+19,Papas Lay's 150 g,Snacks,6.8,4.3
+20,Chocolate Sublime,Snacks,2.0,1.2
+21,Detergente Bolívar 800 g,Limpieza,12.5,8.7
+22,Lejía Clorox 1 L,Limpieza,4.9,3.1
+23,Papel higiénico Elite x4,Limpieza,8.9,6.0
+24,Jabón Camay,Limpieza,3.2,2.0
+25,Huevos (docena),Frescos,9.6,7.1
+26,Pollo entero kg,Frescos,11.5,8.9
+27,Quinua 500 g,Abarrotes,9.9,6.8
+28,Kiwicha pop 200 g,Snacks,6.4,4.0
